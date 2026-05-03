@@ -30,7 +30,7 @@ function extractJson(text) {
 
 async function callClaude(messages, system, tools = null) {
   const body = {
-    model: 'claude-opus-4-5',
+    model: 'claude-sonnet-4-6',
     max_tokens: 4096,
     system,
     messages,
