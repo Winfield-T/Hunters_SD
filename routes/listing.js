@@ -6,8 +6,26 @@ const db = require('../database');
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
 
-function stripJsonFences(text) {
-  return text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+function extractJson(text) {
+  // Strip markdown fences first
+  text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+
+  // If it starts with { or [ it's clean JSON
+  if (text.startsWith('{') || text.startsWith('[')) return text;
+
+  // Otherwise find the first { or [ and last matching } or ]
+  const objStart = text.indexOf('{');
+  const arrStart = text.indexOf('[');
+
+  if (objStart === -1 && arrStart === -1) return text;
+
+  const isObj = objStart !== -1 && (arrStart === -1 || objStart < arrStart);
+  const start = isObj ? objStart : arrStart;
+  const endChar = isObj ? '}' : ']';
+  const end = text.lastIndexOf(endChar);
+
+  if (end === -1) return text;
+  return text.slice(start, end + 1);
 }
 
 async function callClaude(messages, system, tools = null) {
@@ -97,7 +115,7 @@ router.post('/:id/fetch-listing', async (req, res) => {
     const text = extractTextFromResponse(response);
     if (!text) throw new Error('No text content in Claude response');
 
-    const parsed = JSON.parse(stripJsonFences(text));
+    const parsed = JSON.parse(extractJson(text));
     db.updateProperty(id, { listing_data: JSON.stringify(parsed) });
     res.json(parsed);
   } catch (err) {
@@ -142,7 +160,7 @@ router.post('/:id/checklist', async (req, res) => {
     const text = extractTextFromResponse(response);
     if (!text) throw new Error('No text content in Claude response');
 
-    const parsed = JSON.parse(stripJsonFences(text));
+    const parsed = JSON.parse(extractJson(text));
     res.json(parsed);
   } catch (err) {
     console.error('checklist error:', err.message);

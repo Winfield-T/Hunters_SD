@@ -113,7 +113,12 @@ async function analyzeWithClaude(base64Pdf) {
 
   if (!text) throw new Error('No text content in Claude response');
 
-  const stripped = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+  let stripped = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+  if (!stripped.startsWith('{') && !stripped.startsWith('[')) {
+    const s = stripped.indexOf('{') !== -1 ? stripped.indexOf('{') : stripped.indexOf('[');
+    const e = stripped.lastIndexOf('}') !== -1 ? stripped.lastIndexOf('}') : stripped.lastIndexOf(']');
+    if (s !== -1 && e !== -1) stripped = stripped.slice(s, e + 1);
+  }
   return JSON.parse(stripped);
 }
 
