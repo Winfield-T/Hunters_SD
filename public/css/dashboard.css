@@ -1,0 +1,92 @@
+/* Dashboard-specific styles */
+
+#map {
+  height: 400px;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+/* Leaflet popup overrides */
+.leaflet-popup-content-wrapper {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+
+.leaflet-popup-tip {
+  background: var(--surface);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.6;
+}
+
+.popup-address {
+  font-weight: 500;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+.popup-price {
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.popup-link {
+  color: var(--accent);
+  font-size: 0.72rem;
+}
+
+/* Table section */
+.table-section {
+  padding: 24px;
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.table-header h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable-th:hover { color: var(--text); }
+
+.sort-icon {
+  display: inline-block;
+  margin-left: 4px;
+  opacity: 0.5;
+  font-size: 0.65rem;
+}
+
+.sort-icon.active { opacity: 1; color: var(--accent); }
+
+.inspection-yes { color: var(--ok); }
+.inspection-no  { color: var(--muted); }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.empty-state p { margin-bottom: 16px; }

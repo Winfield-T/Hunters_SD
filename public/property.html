@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Casa — Property</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/property.css">
+</head>
+<body>
+
+  <!-- Top bar -->
+  <header class="property-topbar">
+    <a href="/" class="back-link">← Dashboard</a>
+    <span class="property-address" id="prop-address">Loading…</span>
+    <select class="status-select" id="status-select" style="display:none">
+      <option value="New">New</option>
+      <option value="Toured">Toured</option>
+      <option value="Offer Prep">Offer Prep</option>
+      <option value="Offer In">Offer In</option>
+      <option value="Escrow">Escrow</option>
+      <option value="Passed">Passed</option>
+    </select>
+    <button class="btn btn-danger btn-sm" id="delete-btn" style="display:none">Delete</button>
+  </header>
+
+  <!-- Detail layout -->
+  <div class="detail-layout" id="detail-layout" style="display:none">
+
+    <!-- LEFT COLUMN -->
+    <div class="detail-col">
+
+      <!-- Listing Info -->
+      <div class="card" id="listing-card">
+        <div class="card-title">Listing Info</div>
+        <div id="listing-content">
+          <p class="text-muted" style="font-size:0.82rem">No listing data yet.</p>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn btn-ghost btn-sm" id="fetch-listing-btn">Fetch from web</button>
+        </div>
+      </div>
+
+      <!-- Unit Details -->
+      <div class="card">
+        <div class="card-title">Unit Details</div>
+        <div class="unit-details-list" id="unit-details-list"></div>
+        <div class="add-detail-form">
+          <div>
+            <label for="new-detail-label">Label</label>
+            <input type="text" id="new-detail-label" placeholder="Parking">
+          </div>
+          <div>
+            <label for="new-detail-value">Value</label>
+            <input type="text" id="new-detail-value" placeholder="2-car garage">
+          </div>
+          <button class="btn btn-sm" id="add-detail-btn" style="margin-top:auto">Add</button>
+        </div>
+        <div id="detail-error" class="error-msg" style="display:none; margin-top:8px"></div>
+      </div>
+
+      <!-- Pricing -->
+      <div class="card">
+        <div class="card-title">Pricing</div>
+        <div class="pricing-grid">
+          <div class="pricing-field">
+            <label for="list-price-input">List Price</label>
+            <input type="number" id="list-price-input" placeholder="0" min="0">
+          </div>
+          <div class="pricing-field">
+            <label for="our-price-input">Our Price</label>
+            <input type="number" id="our-price-input" placeholder="0" min="0">
+          </div>
+        </div>
+        <div id="price-diff" class="price-diff"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="detail-col">
+
+      <!-- Notes -->
+      <div class="card">
+        <div class="card-title">Notes</div>
+        <textarea class="notes-textarea" id="notes-input" placeholder="Add notes about this property…"></textarea>
+        <div class="save-status" id="notes-save-status"></div>
+      </div>
+
+      <!-- Buyer Checklist -->
+      <div class="card">
+        <div class="card-title">Buyer Checklist</div>
+        <div id="checklist-content">
+          <button class="btn btn-ghost btn-sm" id="generate-checklist-btn">Generate Checklist</button>
+        </div>
+      </div>
+
+      <!-- Inspection -->
+      <div class="card">
+        <div class="card-title">Inspection Report</div>
+        <div id="inspection-content">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Fetch Listing Modal -->
+  <div class="modal-backdrop" id="fetch-modal">
+    <div class="modal">
+      <div class="modal-title">Fetch Listing Data</div>
+      <div class="form-group">
+        <label for="listing-url-input">Listing URL or Address</label>
+        <input type="text" id="listing-url-input" placeholder="https://zillow.com/... or 123 Main St, San Diego CA">
+      </div>
+      <div id="fetch-error" class="error-msg" style="display:none"></div>
+      <div id="listing-preview" class="listing-preview" style="display:none"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="fetch-cancel-btn">Cancel</button>
+        <button class="btn" id="fetch-go-btn">Search</button>
+        <button class="btn" id="fetch-save-btn" style="display:none">Save Listing Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for inspection -->
+  <input type="file" id="pdf-input" accept="application/pdf" style="display:none">
+
+  <script src="/js/property.js"></script>
+</body>
+</html>
