@@ -58,23 +58,43 @@ function initDb() {
       UPDATE properties SET updated_at = datetime('now') WHERE id = NEW.id;
     END;
   `);
+
+  // Add sort_order column if it doesn't exist yet (safe migration)
+  try {
+    db.exec(`ALTER TABLE properties ADD COLUMN sort_order INTEGER DEFAULT 0`);
+  } catch (_) {
+    // Column already exists — ignore
+  }
 }
 
 // ── Properties ────────────────────────────────────────────────────────────────
 
 const SORT_COLS = {
-  price:   'list_price',
-  status:  'status',
-  created: 'created_at',
+  price:    'list_price',
+  status:   'status',
+  created:  'created_at',
+  priority: 'sort_order',
 };
 
-function getAllProperties(sort = 'created', dir = 'desc') {
-  const col = SORT_COLS[sort] || 'created_at';
+function getAllProperties(sort = 'priority', dir = 'asc') {
+  const col = SORT_COLS[sort] || 'sort_order';
   const order = dir === 'asc' ? 'ASC' : 'DESC';
   return getDb()
-    .prepare(`SELECT id, address, lat, lng, list_price, our_price, status, inspection_done, created_at
+    .prepare(`SELECT id, address, lat, lng, list_price, our_price, status, inspection_done,
+                     created_at, sort_order, listing_data
               FROM properties ORDER BY ${col} ${order}`)
     .all();
+}
+
+function reorderProperties(updates) {
+  const db = getDb();
+  const stmt = db.prepare('UPDATE properties SET sort_order = ? WHERE id = ?');
+  const txn = db.transaction((rows) => {
+    for (const { id, sort_order } of rows) {
+      stmt.run(sort_order, id);
+    }
+  });
+  txn(updates);
 }
 
 function getPropertyById(id) {
@@ -203,6 +223,7 @@ function countInspections(property_id) {
 module.exports = {
   initDb,
   getAllProperties,
+  reorderProperties,
   getPropertyById,
   getPropertyWithDetails,
   insertProperty,

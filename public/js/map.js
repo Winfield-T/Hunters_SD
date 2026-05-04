@@ -2,12 +2,14 @@
 
 // Status → hex color
 const STATUS_COLORS = {
-  'New':        '#8b7355',
-  'Toured':     '#f1c40f',
-  'Offer Prep': '#e67e22',
-  'Offer In':   '#c0392b',
+  'New':        '#2f847c',
+  'Toured':     '#386d7f',
+  'Offer Prep': '#405682',
+  'Offer In':   '#493f85',
   'Escrow':     '#27ae60',
-  'Passed':     '#7a7568',
+  'Hold':       '#512888',
+  'Pending':    '#e67e22',
+  'Passed':     '#52666c',
 };
 
 function statusColor(status) {

@@ -11,8 +11,6 @@ const PROP_ID = (() => {
 
 let property = null;
 let fetchedListingData = null;
-let currentChecklist = null;
-let currentInspection = null;
 let activeFilter = 'all';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -28,8 +26,13 @@ function hashStr(s) {
   return Math.abs(h).toString(36);
 }
 
-function badgeClass(status) {
-  return 'badge badge-' + (status || 'New').replace(/\s+/g, '');
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 async function api(method, path, body) {
@@ -59,16 +62,42 @@ async function loadProperty() {
 }
 
 function render() {
-  // Topbar
-  document.getElementById('prop-address').textContent = property.address;
   document.title = `Casa — ${property.address}`;
 
+  // Address + meta
+  document.getElementById('prop-address').textContent = property.address;
+
+  // Subtext: price + beds/baths if listing_data available
+  const ld = property.listing_data ? (() => { try { return JSON.parse(property.listing_data); } catch { return null; } })() : null;
+  if (ld) {
+    const parts = [];
+    if (ld.price) parts.push(fmtMoney(ld.price));
+    if (ld.beds)  parts.push(`${ld.beds}bd`);
+    if (ld.baths) parts.push(`${ld.baths}ba`);
+    if (ld.sqft)  parts.push(`${Number(ld.sqft).toLocaleString()} sqft`);
+    document.getElementById('prop-subtext').textContent = parts.join(' · ');
+  }
+
+  // Photo
+  if (ld?.photo_url) {
+    const photoWrap = document.getElementById('prop-photo-wrap');
+    document.getElementById('prop-photo').src = ld.photo_url;
+    photoWrap.style.display = '';
+  }
+
+  // Show header + tabs
+  document.getElementById('prop-header').style.display = '';
+  document.getElementById('tab-bar').style.display = '';
+
+  // Status
   const statusSel = document.getElementById('status-select');
   statusSel.value = property.status;
   statusSel.style.display = '';
 
   document.getElementById('delete-btn').style.display = '';
-  document.getElementById('detail-layout').style.display = '';
+
+  // Show "Search listing" button only when address is known
+  document.getElementById('fetch-address-btn').style.display = '';
 
   // Pricing
   document.getElementById('list-price-input').value = property.list_price || '';
@@ -84,9 +113,20 @@ function render() {
   // Unit details
   renderUnitDetails();
 
-  // Inspection
+  // Inspection (only when that tab is active — render lazily)
   renderInspectionArea();
 }
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+  });
+});
 
 // ── Status ────────────────────────────────────────────────────────────────────
 
@@ -224,20 +264,43 @@ document.getElementById('add-detail-btn').addEventListener('click', async () => 
 // ── Listing Info ──────────────────────────────────────────────────────────────
 
 function renderListingInfo() {
-  const content = document.getElementById('listing-content');
-  const ld = property.listing_data ? JSON.parse(property.listing_data) : null;
+  const container = document.getElementById('listing-content');
+  const ld = property.listing_data ? (() => { try { return JSON.parse(property.listing_data); } catch { return null; } })() : null;
 
   if (!ld) {
-    content.innerHTML = '<p class="text-muted" style="font-size:0.82rem">No listing data yet. Fetch it from the web or add details manually.</p>';
+    container.innerHTML = '<p class="text-muted" style="font-size:0.82rem">No listing data yet.</p>';
     return;
   }
 
+  // Highlight chips: ADU, Garage, Solar
+  const chips = [];
+  if (ld.adu != null)    chips.push(`<span class="highlight-chip ${ld.adu ? 'yes' : 'no'}">ADU: ${ld.adu ? 'Yes' : 'No'}</span>`);
+  if (ld.garage != null) chips.push(`<span class="highlight-chip ${ld.garage ? 'yes' : 'no'}">Garage: ${ld.garage ? 'Yes' : 'No'}</span>`);
+  if (ld.solar != null)  chips.push(`<span class="highlight-chip ${ld.solar ? 'warn' : 'no'}">Solar: ${ld.solar ? 'Yes' : 'No'}</span>`);
+  if (ld.days_on_market != null) chips.push(`<span class="highlight-chip">${ld.days_on_market} days on market</span>`);
+  if (ld.price_per_sqft) chips.push(`<span class="highlight-chip">$${ld.price_per_sqft}/sqft</span>`);
+
+  const highlightsHtml = chips.length
+    ? `<div class="listing-highlights">${chips.join('')}</div>`
+    : '';
+
   const FIELD_LABELS = {
-    address: 'Address', price: 'Price', beds: 'Beds', baths: 'Baths',
-    sqft: 'Sq Ft', lot_sqft: 'Lot Sq Ft', year_built: 'Year Built',
-    property_type: 'Type', hoa_monthly: 'HOA/mo', days_on_market: 'Days on Market',
-    listing_agent: 'Agent', school_district: 'School District', walk_score: 'Walk Score',
-    source_url: 'Source',
+    address:       'Address',
+    price:         'Price',
+    beds:          'Beds',
+    baths:         'Baths',
+    sqft:          'Sq Ft',
+    lot_sqft:      'Lot Sq Ft',
+    year_built:    'Year Built',
+    property_type: 'Type',
+    hoa_monthly:   'HOA/mo',
+    listing_agent: 'Agent',
+    school_district: 'School District',
+    walk_score:    'Walk Score',
+    adu_details:   'ADU Details',
+    garage_details:'Garage',
+    solar_details: 'Solar Details',
+    source_url:    'Source',
   };
 
   const rows = Object.entries(FIELD_LABELS)
@@ -259,16 +322,57 @@ function renderListingInfo() {
     ? `<div class="listing-description">${escHtml(ld.description)}</div>`
     : '';
 
-  content.innerHTML = `
+  container.innerHTML = `
+    ${highlightsHtml}
     <div class="listing-kv">${rows}</div>
     ${featureHtml}
     ${descHtml}
   `;
 }
 
-// ── Fetch Listing Modal ───────────────────────────────────────────────────────
+// ── Listing fetch — address button ────────────────────────────────────────────
 
-document.getElementById('fetch-listing-btn').addEventListener('click', () => {
+document.getElementById('fetch-address-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('fetch-address-btn');
+  const status = document.getElementById('fetch-inline-status');
+  btn.disabled = true;
+  btn.textContent = 'Searching…';
+  status.textContent = 'Searching for listing…';
+  status.style.display = 'block';
+
+  try {
+    const data = await api('POST', '/fetch-listing', { address: property.address });
+    property.listing_data = JSON.stringify(data);
+    if (data.price) {
+      property.list_price = data.price;
+      document.getElementById('list-price-input').value = data.price;
+      updatePriceDiff();
+    }
+    if (data.photo_url) {
+      document.getElementById('prop-photo').src = data.photo_url;
+      document.getElementById('prop-photo-wrap').style.display = '';
+    }
+    // Update subtext
+    const parts = [];
+    if (data.price) parts.push(fmtMoney(data.price));
+    if (data.beds)  parts.push(`${data.beds}bd`);
+    if (data.baths) parts.push(`${data.baths}ba`);
+    if (data.sqft)  parts.push(`${Number(data.sqft).toLocaleString()} sqft`);
+    document.getElementById('prop-subtext').textContent = parts.join(' · ');
+
+    renderListingInfo();
+    status.style.display = 'none';
+  } catch (err) {
+    status.textContent = `Error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Search listing';
+  }
+});
+
+// ── Listing fetch — URL modal ─────────────────────────────────────────────────
+
+document.getElementById('fetch-url-btn').addEventListener('click', () => {
   document.getElementById('fetch-modal').classList.add('open');
   document.getElementById('listing-url-input').focus();
   document.getElementById('listing-preview').style.display = 'none';
@@ -284,26 +388,21 @@ document.getElementById('fetch-cancel-btn').addEventListener('click', () => {
 });
 
 document.getElementById('fetch-modal').addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) {
-    document.getElementById('fetch-cancel-btn').click();
-  }
+  if (e.target === e.currentTarget) document.getElementById('fetch-cancel-btn').click();
 });
 
 document.getElementById('fetch-go-btn').addEventListener('click', async () => {
-  const input = document.getElementById('listing-url-input').value.trim();
+  const url = document.getElementById('listing-url-input').value.trim();
   const errEl = document.getElementById('fetch-error');
   errEl.style.display = 'none';
-  if (!input) return;
+  if (!url) return;
 
   const btn = document.getElementById('fetch-go-btn');
   btn.disabled = true;
   btn.textContent = 'Searching…';
 
-  const isUrl = input.startsWith('http');
-  const body = isUrl ? { url: input } : { address: input };
-
   try {
-    const data = await api('POST', '/fetch-listing', body);
+    const data = await api('POST', '/fetch-listing', { url });
     fetchedListingData = data;
 
     const preview = document.getElementById('listing-preview');
@@ -323,6 +422,15 @@ document.getElementById('fetch-go-btn').addEventListener('click', async () => {
 document.getElementById('fetch-save-btn').addEventListener('click', () => {
   if (!fetchedListingData) return;
   property.listing_data = JSON.stringify(fetchedListingData);
+  if (fetchedListingData.price) {
+    property.list_price = fetchedListingData.price;
+    document.getElementById('list-price-input').value = fetchedListingData.price;
+    updatePriceDiff();
+  }
+  if (fetchedListingData.photo_url) {
+    document.getElementById('prop-photo').src = fetchedListingData.photo_url;
+    document.getElementById('prop-photo-wrap').style.display = '';
+  }
   renderListingInfo();
   document.getElementById('fetch-modal').classList.remove('open');
   document.getElementById('listing-url-input').value = '';
@@ -339,7 +447,6 @@ async function generateChecklist() {
 
   try {
     const items = await api('POST', '/checklist');
-    currentChecklist = items;
     renderChecklist(items);
   } catch (err) {
     container.innerHTML = `
@@ -351,7 +458,6 @@ async function generateChecklist() {
 function renderChecklist(items) {
   const container = document.getElementById('checklist-content');
 
-  // Group by category
   const groups = {};
   items.forEach(item => {
     const cat = item.category || 'General';
@@ -381,7 +487,6 @@ function renderChecklist(items) {
     <button class="btn btn-ghost btn-sm" onclick="generateChecklist()" style="margin-top:8px">Regenerate</button>
   `;
 
-  // Checkbox persistence
   container.querySelectorAll('.checklist-item').forEach(row => {
     const cb = row.querySelector('input[type="checkbox"]');
     cb.addEventListener('change', () => {
@@ -401,7 +506,6 @@ function renderInspectionArea() {
     return;
   }
 
-  // Load the most recent inspection with full analysis
   const latest = property.inspections[0];
   if (latest.has_analysis) {
     loadAndRenderInspection(latest.id, container);
@@ -423,11 +527,7 @@ function renderUploadZone(container) {
   const pdfInput = document.getElementById('pdf-input');
 
   zone.addEventListener('click', () => pdfInput.click());
-
-  zone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    zone.classList.add('drag-over');
-  });
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
   zone.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -447,23 +547,18 @@ async function uploadInspection(file, container) {
   const zone = document.getElementById('upload-zone');
   zone.style.display = 'none';
   progress.style.display = 'block';
-  progress.textContent = 'Uploading…';
+  progress.textContent = 'Analyzing with Claude… (this may take 30–60 seconds)';
 
   const fd = new FormData();
   fd.append('pdf', file);
 
   try {
-    progress.textContent = 'Analyzing with Claude… (this may take 30–60 seconds)';
-    const res = await fetch(`/api/properties/${PROP_ID}/inspection`, {
-      method: 'POST',
-      body: fd,
-    });
+    const res = await fetch(`/api/properties/${PROP_ID}/inspection`, { method: 'POST', body: fd });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
     property.inspection_done = 1;
     property.inspections = [{ id: data.id, original_name: data.original_name, created_at: data.created_at, has_analysis: 1 }];
-    currentInspection = data;
     renderInspectionResults(container, data.analysis, data.original_name);
   } catch (err) {
     zone.style.display = '';
@@ -476,7 +571,6 @@ async function loadAndRenderInspection(inspectionId, container) {
   container.innerHTML = '<div class="loading">Loading inspection…</div>';
   try {
     const data = await api('GET', `/inspection/${inspectionId}`);
-    currentInspection = data;
     renderInspectionResults(container, data.analysis, data.original_name);
   } catch (err) {
     container.innerHTML = `<div class="error-msg">${err.message}</div>`;
@@ -490,9 +584,8 @@ function renderInspectionResults(container, analysis, filename) {
   }
 
   const { summary, issues, property_address, inspection_date } = analysis;
-
-  const SHOW_LIMIT = 10;
   let showAll = false;
+  const SHOW_LIMIT = 10;
 
   function buildHtml() {
     const filtered = filterIssues(issues, activeFilter);
@@ -512,66 +605,32 @@ function renderInspectionResults(container, analysis, filename) {
     return `
       <div class="inspection-results">
         ${property_address ? `<p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px">${escHtml(property_address)}${inspection_date ? ` · ${escHtml(inspection_date)}` : ''}</p>` : ''}
-
         <div class="totals-bar">
-          <div class="totals-item">
-            <span class="t-label">Total</span>
-            <span class="t-value t-total">${summary.total_issues}</span>
-          </div>
-          <div class="totals-item">
-            <span class="t-label">Safety</span>
-            <span class="t-value t-safety">${summary.safety_issues}</span>
-          </div>
-          <div class="totals-item">
-            <span class="t-label">Structural</span>
-            <span class="t-value t-structural">${summary.structural_issues}</span>
-          </div>
-          <div class="totals-item">
-            <span class="t-label">Maintenance</span>
-            <span class="t-value t-maintenance">${summary.maintenance_issues}</span>
-          </div>
-          <div class="totals-item">
-            <span class="t-label">VA</span>
-            <span class="t-value t-va">${summary.va_issues}</span>
-          </div>
+          <div class="totals-item"><span class="t-label">Total</span><span class="t-value t-total">${summary.total_issues}</span></div>
+          <div class="totals-item"><span class="t-label">Safety</span><span class="t-value t-safety">${summary.safety_issues}</span></div>
+          <div class="totals-item"><span class="t-label">Structural</span><span class="t-value t-structural">${summary.structural_issues}</span></div>
+          <div class="totals-item"><span class="t-label">Maintenance</span><span class="t-value t-maintenance">${summary.maintenance_issues}</span></div>
+          <div class="totals-item"><span class="t-label">VA</span><span class="t-value t-va">${summary.va_issues}</span></div>
         </div>
-
         <div class="filter-bar" id="inspection-filters">
-          <button class="filter-btn${activeFilter === 'all' ? ' active' : ''}" data-filter="all">All</button>
-          <button class="filter-btn${activeFilter === 'va' ? ' active' : ''}" data-filter="va">VA Only</button>
-          <button class="filter-btn${activeFilter === 'safety' ? ' active' : ''}" data-filter="safety">Safety</button>
-          <button class="filter-btn${activeFilter === 'structural' ? ' active' : ''}" data-filter="structural">Structural</button>
-          <button class="filter-btn${activeFilter === 'maintenance' ? ' active' : ''}" data-filter="maintenance">Maintenance</button>
+          <button class="filter-btn${activeFilter==='all'?' active':''}" data-filter="all">All</button>
+          <button class="filter-btn${activeFilter==='va'?' active':''}" data-filter="va">VA Only</button>
+          <button class="filter-btn${activeFilter==='safety'?' active':''}" data-filter="safety">Safety</button>
+          <button class="filter-btn${activeFilter==='structural'?' active':''}" data-filter="structural">Structural</button>
+          <button class="filter-btn${activeFilter==='maintenance'?' active':''}" data-filter="maintenance">Maintenance</button>
         </div>
-
         <div class="issues-table-wrap">
           <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Category</th>
-                <th>Description</th>
-                <th>Location</th>
-                <th>Severity</th>
-                <th>Recommendation</th>
-              </tr>
-            </thead>
+            <thead><tr><th>#</th><th>Category</th><th>Description</th><th>Location</th><th>Severity</th><th>Recommendation</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
-
         ${!showAll && hasMore
-          ? `<button class="btn btn-ghost btn-sm show-more-btn" id="show-more-btn">
-               Show all ${filtered.length} issues
-             </button>`
+          ? `<button class="btn btn-ghost btn-sm show-more-btn" id="show-more-btn">Show all ${filtered.length} issues</button>`
           : (hasMore ? `<button class="btn btn-ghost btn-sm show-more-btn" id="show-more-btn">Show fewer</button>` : '')}
-
         <div class="disclaimer">
-          This analysis is AI-generated based on the uploaded inspection report.
-          Always consult a licensed home inspector and review the original report.
-          Results may be incomplete or inaccurate.
+          This analysis is AI-generated. Always consult a licensed home inspector and review the original report.
         </div>
-
         <div style="margin-top:14px">
           <button class="btn btn-ghost btn-sm" id="replace-inspection-btn">Replace inspection</button>
         </div>
@@ -605,7 +664,6 @@ function renderInspectionResults(container, analysis, filename) {
           await api('DELETE', `/inspection/${inspectionId}`);
           property.inspection_done = 0;
           property.inspections = [];
-          currentInspection = null;
           activeFilter = 'all';
           renderUploadZone(container);
         } catch (err) {
@@ -624,17 +682,6 @@ function filterIssues(issues, filter) {
   if (filter === 'va') return issues.filter(i => i.va_relevant);
   const cat = filter.charAt(0).toUpperCase() + filter.slice(1);
   return issues.filter(i => i.category === cat);
-}
-
-// ── Escape HTML ───────────────────────────────────────────────────────────────
-
-function escHtml(s) {
-  if (s == null) return '';
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────

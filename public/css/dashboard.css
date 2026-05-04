@@ -15,38 +15,22 @@
   color: var(--text);
   font-family: 'DM Mono', monospace;
   font-size: 0.78rem;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
 }
 
-.leaflet-popup-tip {
-  background: var(--surface);
-}
+.leaflet-popup-tip { background: var(--surface); }
 
 .leaflet-popup-content {
   margin: 12px 14px;
   line-height: 1.6;
 }
 
-.popup-address {
-  font-weight: 500;
-  margin-bottom: 4px;
-  color: var(--text);
-}
-
-.popup-price {
-  color: var(--accent);
-  margin-bottom: 4px;
-}
-
-.popup-link {
-  color: var(--accent);
-  font-size: 0.72rem;
-}
+.popup-address { font-weight: 500; margin-bottom: 4px; color: var(--text); }
+.popup-price   { color: var(--accent); margin-bottom: 4px; }
+.popup-link    { color: var(--accent); font-size: 0.72rem; }
 
 /* Table section */
-.table-section {
-  padding: 24px;
-}
+.table-section { padding: 24px; }
 
 .table-header {
   display: flex;
@@ -62,24 +46,36 @@
   color: var(--text);
 }
 
-.sortable-th {
-  cursor: pointer;
-  user-select: none;
-}
-
+/* Sortable columns */
+.sortable-th { cursor: pointer; user-select: none; }
 .sortable-th:hover { color: var(--text); }
 
-.sort-icon {
-  display: inline-block;
-  margin-left: 4px;
+.sort-icon         { display: inline-block; margin-left: 4px; opacity: 0.5; font-size: 0.65rem; }
+.sort-icon.active  { opacity: 1; color: var(--accent); }
+
+/* Drag handle column */
+.drag-handle {
+  cursor: grab;
+  color: var(--muted);
+  font-size: 1rem;
+  padding: 0 4px;
+  user-select: none;
   opacity: 0.5;
-  font-size: 0.65rem;
+  transition: opacity 0.15s;
 }
 
-.sort-icon.active { opacity: 1; color: var(--accent); }
+.drag-handle:hover  { opacity: 1; }
+.sortable-ghost     { opacity: 0.4; background: rgba(47,132,124,0.08); }
+.sortable-chosen td { background: rgba(47,132,124,0.04); }
 
+/* Status */
 .inspection-yes { color: var(--ok); }
 .inspection-no  { color: var(--muted); }
+
+/* DOM (Days on Market) column */
+.dom-value      { color: var(--text); }
+.dom-stale      { color: var(--structural); }
+.dom-long       { color: var(--va); }
 
 /* Empty state */
 .empty-state {

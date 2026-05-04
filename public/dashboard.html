@@ -26,8 +26,11 @@
   <div class="table-section">
     <div class="table-header">
       <h2>Properties</h2>
+      <div style="display:flex; gap:8px; align-items:center">
+        <span class="text-muted" style="font-size:0.75rem">Drag rows to prioritize</span>
+        <button class="btn btn-sm" id="add-property-btn2">+ Add</button>
+      </div>
     </div>
-
     <div id="table-container">
       <div class="loading">Loading properties…</div>
     </div>
@@ -58,6 +61,8 @@
             <option value="Offer Prep">Offer Prep</option>
             <option value="Offer In">Offer In</option>
             <option value="Escrow">Escrow</option>
+            <option value="Hold">Hold</option>
+            <option value="Pending">Pending</option>
             <option value="Passed">Passed</option>
           </select>
         </div>
@@ -71,6 +76,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="/js/map.js"></script>
   <script src="/js/dashboard.js"></script>
 </body>

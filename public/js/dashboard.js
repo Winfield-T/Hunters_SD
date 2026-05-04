@@ -3,8 +3,9 @@
 // ── State ─────────────────────────────────────────────────────────────────────
 
 let allProperties = [];
-let sortCol = 'created';
-let sortDir = 'desc';
+let sortCol = 'priority';
+let sortDir = 'asc';
+let sortableInstance = null;
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,19 @@ function badgeHtml(status) {
   return `<span class="${cls}">${status || 'New'}</span>`;
 }
 
+function fmtDom(listing_data) {
+  if (!listing_data) return '<span class="text-muted">—</span>';
+  try {
+    const ld = JSON.parse(listing_data);
+    const dom = ld.days_on_market;
+    if (dom == null) return '<span class="text-muted">—</span>';
+    const cls = dom > 60 ? 'dom-long' : dom > 30 ? 'dom-stale' : 'dom-value';
+    return `<span class="${cls}">${dom}d</span>`;
+  } catch {
+    return '<span class="text-muted">—</span>';
+  }
+}
+
 // ── Load & render ─────────────────────────────────────────────────────────────
 
 async function loadProperties() {
@@ -38,7 +52,6 @@ async function loadProperties() {
 }
 
 function renderMap(properties) {
-  // Clear existing markers then re-add
   Object.keys(_markers).forEach(id => removeMarker(id));
   properties.forEach(p => addMarker(p));
   if (properties.length > 0) fitMarkers();
@@ -59,30 +72,34 @@ function renderTable(properties) {
   const thead = `
     <thead>
       <tr>
-        <th class="sortable-th" data-col="created">Address ${sortIcon('created')}</th>
+        <th style="width:28px"></th>
+        <th class="sortable-th" data-col="priority">Address ${sortIcon('priority')}</th>
         <th class="sortable-th" data-col="price">List Price ${sortIcon('price')}</th>
         <th>Our Price</th>
         <th class="sortable-th" data-col="status">Status ${sortIcon('status')}</th>
+        <th>DOM</th>
         <th>Inspection</th>
         <th class="sortable-th" data-col="created">Added ${sortIcon('created')}</th>
       </tr>
     </thead>`;
 
   const rows = properties.map(p => `
-    <tr>
+    <tr data-id="${p.id}">
+      <td><span class="drag-handle" title="Drag to reorder">⠿</span></td>
       <td><a href="/property/${p.id}">${p.address}</a></td>
       <td>${fmtMoney(p.list_price)}</td>
       <td>${fmtMoney(p.our_price)}</td>
       <td>${badgeHtml(p.status)}</td>
+      <td>${fmtDom(p.listing_data)}</td>
       <td>${p.inspection_done
         ? '<span class="inspection-yes">Yes</span>'
         : '<span class="inspection-no">—</span>'}</td>
       <td class="text-muted">${fmtDate(p.created_at)}</td>
     </tr>`).join('');
 
-  container.innerHTML = `<table class="data-table">${thead}<tbody>${rows}</tbody></table>`;
+  container.innerHTML = `<table class="data-table" id="props-table">${thead}<tbody id="props-tbody">${rows}</tbody></table>`;
 
-  // Attach sort handlers
+  // Sort click handlers
   container.querySelectorAll('.sortable-th').forEach(th => {
     th.addEventListener('click', () => {
       const col = th.dataset.col;
@@ -90,10 +107,33 @@ function renderTable(properties) {
         sortDir = sortDir === 'asc' ? 'desc' : 'asc';
       } else {
         sortCol = col;
-        sortDir = 'asc';
+        sortDir = col === 'priority' ? 'asc' : 'asc';
       }
       loadProperties();
     });
+  });
+
+  // Drag-to-reorder with SortableJS
+  const tbody = document.getElementById('props-tbody');
+  if (sortableInstance) sortableInstance.destroy();
+
+  sortableInstance = Sortable.create(tbody, {
+    animation: 150,
+    handle: '.drag-handle',
+    ghostClass: 'sortable-ghost',
+    chosenClass: 'sortable-chosen',
+    onEnd() {
+      const rows = [...tbody.querySelectorAll('tr')];
+      const updates = rows.map((r, i) => ({ id: parseInt(r.dataset.id), sort_order: i }));
+      // Optimistically update local state
+      allProperties = updates.map(u => allProperties.find(p => p.id === u.id)).filter(Boolean);
+      // Persist to server
+      fetch('/api/properties/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      }).catch(err => console.error('Reorder failed:', err));
+    },
   });
 }
 
@@ -116,9 +156,9 @@ function closeAddModal() {
 }
 
 document.getElementById('add-property-btn').addEventListener('click', openAddModal);
+document.getElementById('add-property-btn2').addEventListener('click', openAddModal);
 document.getElementById('add-cancel-btn').addEventListener('click', closeAddModal);
 
-// Close on backdrop click
 document.getElementById('add-modal').addEventListener('click', (e) => {
   if (e.target === e.currentTarget) closeAddModal();
 });
@@ -129,10 +169,10 @@ document.getElementById('add-property-form').addEventListener('submit', async (e
   const errEl = document.getElementById('add-error');
   errEl.style.display = 'none';
 
-  const address = document.getElementById('ap-address').value.trim();
+  const address   = document.getElementById('ap-address').value.trim();
   const list_price = document.getElementById('ap-list-price').value;
-  const our_price = document.getElementById('ap-our-price').value;
-  const status = document.getElementById('ap-status').value;
+  const our_price  = document.getElementById('ap-our-price').value;
+  const status     = document.getElementById('ap-status').value;
 
   btn.disabled = true;
   btn.textContent = 'Adding…';
@@ -147,7 +187,7 @@ document.getElementById('add-property-form').addEventListener('submit', async (e
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to add property');
 
-    allProperties.unshift(data);
+    allProperties.push(data);
     renderTable(allProperties);
     addMarker(data);
     closeAddModal();
@@ -162,7 +202,6 @@ document.getElementById('add-property-form').addEventListener('submit', async (e
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 
-// Fetch current user for topbar
 fetch('/api/me')
   .then(r => r.json())
   .then(d => { document.getElementById('topbar-user').textContent = d.username; })

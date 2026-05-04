@@ -81,13 +81,31 @@ Return ONLY valid JSON with NO markdown or backticks:
   "property_type": "Single Family",
   "hoa_monthly": null,
   "days_on_market": 12,
+  "price_per_sqft": 587,
   "listing_agent": "Jane Smith, Compass",
   "description": "full listing description text",
   "features": ["Central AC", "2-car garage", "Updated kitchen"],
   "school_district": "San Diego Unified",
   "walk_score": 72,
+  "adu": false,
+  "adu_details": null,
+  "garage": true,
+  "garage_details": "2-car attached",
+  "solar": false,
+  "solar_details": null,
+  "photo_url": "https://example.com/photo.jpg",
   "source_url": "url you found the listing at"
 }
+
+Field instructions:
+- price_per_sqft: calculate as price/sqft, or extract directly from listing if shown
+- adu: true if listing mentions ADU, guest house, or second unit; false otherwise
+- adu_details: description of the ADU if present (size, type, permitted status), otherwise null
+- garage: true if listing mentions any garage or carport; false otherwise
+- garage_details: garage description (e.g. "2-car attached garage"), otherwise null
+- solar: true if listing mentions solar panels; false otherwise
+- solar_details: solar details if present (e.g. "leased 6.2kW system", "owned 4kW"), otherwise null
+- photo_url: the first/primary listing photo URL (a direct image URL ending in .jpg/.png/.webp); null if not found
 
 If a field is not found, use null. Return ONLY the JSON.`;
 
@@ -116,7 +134,9 @@ router.post('/:id/fetch-listing', async (req, res) => {
     if (!text) throw new Error('No text content in Claude response');
 
     const parsed = JSON.parse(extractJson(text));
-    db.updateProperty(id, { listing_data: JSON.stringify(parsed) });
+    const updates = { listing_data: JSON.stringify(parsed) };
+    if (parsed.price) updates.list_price = parsed.price;
+    db.updateProperty(id, updates);
     res.json(parsed);
   } catch (err) {
     console.error('fetch-listing error:', err.message);

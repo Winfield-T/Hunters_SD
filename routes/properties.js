@@ -25,13 +25,22 @@ async function geocode(address) {
 // ── GET /api/properties ───────────────────────────────────────────────────────
 
 router.get('/', (req, res) => {
-  const { sort = 'created', dir = 'desc' } = req.query;
-  const validSorts = ['price', 'status', 'created'];
+  const { sort = 'priority', dir = 'asc' } = req.query;
+  const validSorts = ['price', 'status', 'created', 'priority'];
   const validDirs = ['asc', 'desc'];
-  const safSort = validSorts.includes(sort) ? sort : 'created';
-  const safDir = validDirs.includes(dir) ? dir : 'desc';
+  const safSort = validSorts.includes(sort) ? sort : 'priority';
+  const safDir = validDirs.includes(dir) ? dir : 'asc';
   const properties = db.getAllProperties(safSort, safDir);
   res.json(properties);
+});
+
+// ── POST /api/properties/reorder ─────────────────────────────────────────────
+
+router.post('/reorder', (req, res) => {
+  const updates = req.body;
+  if (!Array.isArray(updates)) return res.status(400).json({ error: 'Expected array' });
+  db.reorderProperties(updates.map(u => ({ id: parseInt(u.id, 10), sort_order: parseInt(u.sort_order, 10) })));
+  res.sendStatus(204);
 });
 
 // ── POST /api/properties ──────────────────────────────────────────────────────

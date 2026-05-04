@@ -1,66 +1,130 @@
-/* Property detail page styles */
+/* Property detail page */
 
-.property-topbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 24px;
-  height: 56px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
+/* ── Top nav ───────────────────────────────────────────────────── */
 
-.property-topbar .back-link {
+.topbar-back {
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+.topbar-back:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* ── Property hero header ──────────────────────────────────────── */
+
+#prop-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+#prop-photo-wrap {
+  width: 100%;
+  max-height: 280px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#prop-photo {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  display: block;
+}
+
+.prop-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  flex-wrap: wrap;
+}
+
+.prop-meta-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.prop-address-text {
+  font-family: 'Fraunces', serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+  color: var(--text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prop-subtext {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.prop-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
 }
 
-.property-topbar .back-link:hover { color: var(--text); }
+.status-select {
+  width: auto;
+  padding: 5px 28px 5px 10px;
+  font-size: 0.8rem;
+}
 
-.property-address {
-  font-family: 'Fraunces', serif;
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--text);
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* ── Tab bar ───────────────────────────────────────────────────── */
+
+.tab-bar {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 56px;
+  z-index: 90;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  padding: 12px 22px;
+  transition: all 0.15s;
   white-space: nowrap;
 }
 
-.property-topbar .status-select {
-  width: auto;
-  padding: 4px 28px 4px 8px;
-  font-size: 0.78rem;
+.tab-btn:hover { color: var(--text); }
+
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
-/* Two-column layout */
-.detail-layout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  padding: 24px;
-  align-items: start;
-}
+/* ── Tab panels ────────────────────────────────────────────────── */
 
-@media (max-width: 768px) {
-  .detail-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.detail-col {
+.tab-panel {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-/* Pricing card */
+.tab-panel.hidden {
+  display: none;
+}
+
+/* ── Pricing card ──────────────────────────────────────────────── */
+
 .pricing-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -68,24 +132,15 @@
   margin-bottom: 12px;
 }
 
-.pricing-field label {
-  margin-bottom: 4px;
-}
+.pricing-field label { margin-bottom: 4px; }
 
-.price-diff {
-  font-size: 0.8rem;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
+.price-diff { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 .price-diff.below { color: var(--ok); }
 .price-diff.above { color: var(--va); }
 
-/* Notes card */
-.notes-textarea {
-  min-height: 140px;
-  resize: vertical;
-}
+/* ── Notes ─────────────────────────────────────────────────────── */
+
+.notes-textarea { min-height: 140px; resize: vertical; }
 
 .save-status {
   font-size: 0.72rem;
@@ -94,10 +149,9 @@
   height: 16px;
 }
 
-/* Unit details */
-.unit-details-list {
-  margin-bottom: 16px;
-}
+/* ── Unit details ──────────────────────────────────────────────── */
+
+.unit-details-list { margin-bottom: 16px; }
 
 .unit-detail-row {
   display: grid;
@@ -105,12 +159,11 @@
   gap: 8px;
   align-items: center;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(46,44,40,0.5);
+  border-bottom: 1px solid rgba(26,34,38,0.8);
   font-size: 0.82rem;
 }
 
 .unit-detail-row:last-child { border-bottom: none; }
-
 .unit-detail-label { color: var(--muted); }
 
 .delete-detail-btn {
@@ -133,16 +186,37 @@
   margin-top: 12px;
 }
 
-/* Listing info */
+/* ── Listing info ──────────────────────────────────────────────── */
+
 .listing-kv {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 16px;
+  gap: 7px 20px;
   font-size: 0.82rem;
   margin-bottom: 16px;
 }
 
 .listing-kv .kv-k { color: var(--muted); white-space: nowrap; }
+
+.listing-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.highlight-chip {
+  background: rgba(47,132,124,0.12);
+  border: 1px solid rgba(47,132,124,0.25);
+  border-radius: 3px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  padding: 3px 10px;
+}
+
+.highlight-chip.yes  { background: rgba(39,174,96,0.12); border-color: rgba(39,174,96,0.25); color: var(--ok); }
+.highlight-chip.no   { background: rgba(82,102,108,0.12); border-color: rgba(82,102,108,0.2); color: var(--muted); }
+.highlight-chip.warn { background: rgba(230,126,34,0.12); border-color: rgba(230,126,34,0.25); color: var(--structural); }
 
 .listing-description {
   font-size: 0.78rem;
@@ -161,21 +235,20 @@
 }
 
 .feature-tag {
-  background: rgba(139,115,85,0.15);
-  border: 1px solid rgba(139,115,85,0.3);
+  background: rgba(47,132,124,0.1);
+  border: 1px solid rgba(47,132,124,0.2);
   border-radius: 2px;
   color: var(--accent);
   font-size: 0.72rem;
   padding: 2px 8px;
 }
 
-/* Checklist */
-.checklist-group {
-  margin-bottom: 16px;
-}
+/* ── Checklist ─────────────────────────────────────────────────── */
+
+.checklist-group { margin-bottom: 20px; }
 
 .checklist-group-title {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -188,7 +261,7 @@
   align-items: flex-start;
   padding: 5px 0;
   font-size: 0.82rem;
-  border-bottom: 1px solid rgba(46,44,40,0.4);
+  border-bottom: 1px solid rgba(26,34,38,0.6);
 }
 
 .checklist-item:last-child { border-bottom: none; }
@@ -213,7 +286,8 @@
 
 .checklist-item.checked label { color: var(--muted); text-decoration: line-through; }
 
-/* Inspection upload zone */
+/* ── Inspection upload ─────────────────────────────────────────── */
+
 .upload-zone {
   border: 2px dashed var(--border);
   border-radius: 3px;
@@ -226,11 +300,11 @@
 .upload-zone:hover,
 .upload-zone.drag-over {
   border-color: var(--accent);
-  background: rgba(139,115,85,0.05);
+  background: rgba(47,132,124,0.05);
 }
 
 .upload-zone p { color: var(--muted); font-size: 0.82rem; margin-bottom: 8px; }
-.upload-zone .upload-hint { font-size: 0.72rem; color: var(--muted); opacity: 0.7; }
+.upload-zone .upload-hint { font-size: 0.72rem; color: var(--muted); opacity: 0.6; }
 
 .upload-progress {
   text-align: center;
@@ -239,10 +313,7 @@
   font-size: 0.82rem;
 }
 
-/* Inspection results */
-.inspection-results .issues-table-wrap {
-  overflow-x: auto;
-}
+/* ── Inspection results ────────────────────────────────────────── */
 
 .issue-category-badge {
   font-size: 0.68rem;
@@ -255,27 +326,26 @@
 
 .cat-Safety      { background: rgba(241,196,15,0.15);  color: var(--safety); }
 .cat-Structural  { background: rgba(230,126,34,0.15);  color: var(--structural); }
-.cat-Maintenance { background: rgba(139,115,85,0.15);  color: #c4a882; }
+.cat-Maintenance { background: rgba(47,132,124,0.15);  color: var(--accent); }
 .cat-VA          { background: rgba(192,57,43,0.15);   color: #e74c3c; }
 
 .sev-High   { color: var(--va); }
 .sev-Medium { color: var(--structural); }
 .sev-Low    { color: var(--muted); }
 
-.show-more-btn {
-  width: 100%;
-  margin-top: 12px;
-  text-align: center;
-}
+.issues-table-wrap { overflow-x: auto; }
 
-/* Listing fetch modal preview */
+.show-more-btn { width: 100%; margin-top: 12px; text-align: center; }
+
+/* ── Listing preview (modal) ───────────────────────────────────── */
+
 .listing-preview {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 3px;
   padding: 12px;
-  max-height: 300px;
+  max-height: 260px;
   overflow-y: auto;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   margin-top: 12px;
 }

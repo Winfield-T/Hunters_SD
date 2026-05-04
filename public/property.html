@@ -9,110 +9,130 @@
 </head>
 <body>
 
-  <!-- Top bar -->
-  <header class="property-topbar">
-    <a href="/" class="back-link">← Dashboard</a>
-    <span class="property-address" id="prop-address">Loading…</span>
-    <select class="status-select" id="status-select" style="display:none">
-      <option value="New">New</option>
-      <option value="Toured">Toured</option>
-      <option value="Offer Prep">Offer Prep</option>
-      <option value="Offer In">Offer In</option>
-      <option value="Escrow">Escrow</option>
-      <option value="Passed">Passed</option>
-    </select>
-    <button class="btn btn-danger btn-sm" id="delete-btn" style="display:none">Delete</button>
+  <!-- Slim top nav -->
+  <header class="topbar">
+    <a href="/" class="back-link topbar-back">← Dashboard</a>
+    <div class="topbar-spacer"></div>
+    <a href="/logout" class="btn btn-ghost btn-sm">Sign out</a>
   </header>
 
-  <!-- Detail layout -->
-  <div class="detail-layout" id="detail-layout" style="display:none">
-
-    <!-- LEFT COLUMN -->
-    <div class="detail-col">
-
-      <!-- Listing Info -->
-      <div class="card" id="listing-card">
-        <div class="card-title">Listing Info</div>
-        <div id="listing-content">
-          <p class="text-muted" style="font-size:0.82rem">No listing data yet.</p>
-        </div>
-        <div style="margin-top:14px">
-          <button class="btn btn-ghost btn-sm" id="fetch-listing-btn">Fetch from web</button>
-        </div>
-      </div>
-
-      <!-- Unit Details -->
-      <div class="card">
-        <div class="card-title">Unit Details</div>
-        <div class="unit-details-list" id="unit-details-list"></div>
-        <div class="add-detail-form">
-          <div>
-            <label for="new-detail-label">Label</label>
-            <input type="text" id="new-detail-label" placeholder="Parking">
-          </div>
-          <div>
-            <label for="new-detail-value">Value</label>
-            <input type="text" id="new-detail-value" placeholder="2-car garage">
-          </div>
-          <button class="btn btn-sm" id="add-detail-btn" style="margin-top:auto">Add</button>
-        </div>
-        <div id="detail-error" class="error-msg" style="display:none; margin-top:8px"></div>
-      </div>
-
-      <!-- Pricing -->
-      <div class="card">
-        <div class="card-title">Pricing</div>
-        <div class="pricing-grid">
-          <div class="pricing-field">
-            <label for="list-price-input">List Price</label>
-            <input type="number" id="list-price-input" placeholder="0" min="0">
-          </div>
-          <div class="pricing-field">
-            <label for="our-price-input">Our Price</label>
-            <input type="number" id="our-price-input" placeholder="0" min="0">
-          </div>
-        </div>
-        <div id="price-diff" class="price-diff"></div>
-      </div>
-
+  <!-- Property hero: photo + meta -->
+  <div id="prop-header" style="display:none">
+    <div id="prop-photo-wrap" style="display:none">
+      <img id="prop-photo" src="" alt="Property photo">
     </div>
-
-    <!-- RIGHT COLUMN -->
-    <div class="detail-col">
-
-      <!-- Notes -->
-      <div class="card">
-        <div class="card-title">Notes</div>
-        <textarea class="notes-textarea" id="notes-input" placeholder="Add notes about this property…"></textarea>
-        <div class="save-status" id="notes-save-status"></div>
+    <div class="prop-meta">
+      <div class="prop-meta-left">
+        <div id="prop-address" class="prop-address-text">Loading…</div>
+        <div id="prop-subtext" class="prop-subtext"></div>
       </div>
-
-      <!-- Buyer Checklist -->
-      <div class="card">
-        <div class="card-title">Buyer Checklist</div>
-        <div id="checklist-content">
-          <button class="btn btn-ghost btn-sm" id="generate-checklist-btn">Generate Checklist</button>
-        </div>
+      <div class="prop-meta-right">
+        <select id="status-select" class="status-select" style="display:none">
+          <option value="New">New</option>
+          <option value="Toured">Toured</option>
+          <option value="Offer Prep">Offer Prep</option>
+          <option value="Offer In">Offer In</option>
+          <option value="Escrow">Escrow</option>
+          <option value="Hold">Hold</option>
+          <option value="Pending">Pending</option>
+          <option value="Passed">Passed</option>
+        </select>
+        <button class="btn btn-danger btn-sm" id="delete-btn" style="display:none">Delete</button>
       </div>
-
-      <!-- Inspection -->
-      <div class="card">
-        <div class="card-title">Inspection Report</div>
-        <div id="inspection-content">
-          <!-- populated by JS -->
-        </div>
-      </div>
-
     </div>
   </div>
 
-  <!-- Fetch Listing Modal -->
+  <!-- Tab bar -->
+  <div class="tab-bar" id="tab-bar" style="display:none">
+    <button class="tab-btn active" data-tab="info">Info &amp; Notes</button>
+    <button class="tab-btn" data-tab="checklist">Checklist</button>
+    <button class="tab-btn" data-tab="inspection">Inspection</button>
+  </div>
+
+  <!-- ── Tab: Info & Notes ── -->
+  <div class="tab-panel" id="tab-info">
+
+    <!-- Listing Info -->
+    <div class="card">
+      <div class="card-title">Listing Info</div>
+      <div id="listing-content">
+        <p class="text-muted" style="font-size:0.82rem">No listing data yet.</p>
+      </div>
+      <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" id="fetch-address-btn" style="display:none">Search listing</button>
+        <button class="btn btn-ghost btn-sm" id="fetch-url-btn">Use URL</button>
+      </div>
+      <div id="fetch-inline-status" style="margin-top:8px; font-size:0.8rem; color:var(--muted); display:none"></div>
+    </div>
+
+    <!-- Unit Details -->
+    <div class="card">
+      <div class="card-title">Unit Details</div>
+      <div class="unit-details-list" id="unit-details-list"></div>
+      <div class="add-detail-form">
+        <div>
+          <label for="new-detail-label">Label</label>
+          <input type="text" id="new-detail-label" placeholder="Parking">
+        </div>
+        <div>
+          <label for="new-detail-value">Value</label>
+          <input type="text" id="new-detail-value" placeholder="2-car garage">
+        </div>
+        <button class="btn btn-sm" id="add-detail-btn" style="margin-top:auto">Add</button>
+      </div>
+      <div id="detail-error" class="error-msg" style="display:none; margin-top:8px"></div>
+    </div>
+
+    <!-- Pricing -->
+    <div class="card">
+      <div class="card-title">Pricing</div>
+      <div class="pricing-grid">
+        <div class="pricing-field">
+          <label for="list-price-input">List Price</label>
+          <input type="number" id="list-price-input" placeholder="0" min="0">
+        </div>
+        <div class="pricing-field">
+          <label for="our-price-input">Our Price</label>
+          <input type="number" id="our-price-input" placeholder="0" min="0">
+        </div>
+      </div>
+      <div id="price-diff" class="price-diff"></div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="card-title">Notes</div>
+      <textarea class="notes-textarea" id="notes-input" placeholder="Add notes about this property…"></textarea>
+      <div class="save-status" id="notes-save-status"></div>
+    </div>
+
+  </div>
+
+  <!-- ── Tab: Checklist ── -->
+  <div class="tab-panel hidden" id="tab-checklist">
+    <div class="card">
+      <div class="card-title">Buyer Checklist</div>
+      <div id="checklist-content">
+        <button class="btn btn-ghost btn-sm" id="generate-checklist-btn">Generate Checklist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Inspection ── -->
+  <div class="tab-panel hidden" id="tab-inspection">
+    <div class="card">
+      <div class="card-title">Inspection Report</div>
+      <div id="inspection-content"></div>
+    </div>
+  </div>
+
+  <!-- Fetch Listing Modal (URL input) -->
   <div class="modal-backdrop" id="fetch-modal">
     <div class="modal">
-      <div class="modal-title">Fetch Listing Data</div>
+      <div class="modal-title">Fetch Listing by URL</div>
       <div class="form-group">
-        <label for="listing-url-input">Listing URL or Address</label>
-        <input type="text" id="listing-url-input" placeholder="https://zillow.com/... or 123 Main St, San Diego CA">
+        <label for="listing-url-input">Listing URL</label>
+        <input type="url" id="listing-url-input" placeholder="https://zillow.com/homedetails/…">
       </div>
       <div id="fetch-error" class="error-msg" style="display:none"></div>
       <div id="listing-preview" class="listing-preview" style="display:none"></div>
